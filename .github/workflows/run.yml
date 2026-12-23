@@ -1,4 +1,4 @@
-name: Gold Robot
+name: NASDAQ Robot 
 on:
   schedule:
     - cron: "*/15 * * * *"
