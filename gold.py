@@ -7,7 +7,6 @@ HEADERS = {"User-Agent": "Mozilla/5.0"}
 RR = 1.5                 # نسبة الربح للمخاطرة المطلوبة
 DISCLAIMER = "Avis personnel, pas un conseil financier."
 
-
 # ---------- الداتا ----------
 def fetch(interval, rng):
     url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{SYMBOL}"
@@ -31,14 +30,12 @@ def fetch(interval, rng):
         print("fetch error:", e)
         return []
 
-
 def ema(vals, n):
     k = 2 / (n + 1)
     e = vals[0]
     for v in vals[1:]:
         e = v * k + e * (1 - k)
     return e
-
 
 def atr(rows, n=14):
     trs = []
@@ -48,7 +45,6 @@ def atr(rows, n=14):
     t = trs[-n:]
     return sum(t) / len(t)
 
-
 # ---------- التحليل ----------
 def levels(rows):
     """الدعم والمقاومة من آخر 30 شمعة (بدون الشمعة الأخيرة)."""
@@ -56,7 +52,6 @@ def levels(rows):
     support = min(x[3] for x in prev)
     resist = max(x[2] for x in prev)
     return support, resist
-
 
 def signal(rows, htf_up):
     """كيرجع إشارة BUY/SELL إلا تأكد الاتجاه، وإلا None."""
@@ -72,21 +67,20 @@ def signal(rows, htf_up):
 
     # شراء: اتجاه صاعد فالفريمين + شمعة رجوع خضراء من منطقة الدعم
     if up and htf_up and c1 > o1 and l1 <= support + zone and c1 > support:
-        sl = min(support, l1) - 0.5 * a
+        sl = min(support, l1) - 1.2 * a
         risk = c1 - sl
         tp = c1 + RR * risk
-        if risk <= 3 * a and tp <= resist:   # ما نشريوش إلا ما كاينش مجال للهدف
+        if risk <= 4 * a and tp <= resist:   # ما نشريوش إلا ما كاينش مجال للهدف
             return {"side": "BUY", "entry": c1, "sl": sl, "tp": tp}
 
     # بيع: اتجاه نازل فالفريمين + شمعة رجوع حمرا من منطقة المقاومة
     if (not up) and (not htf_up) and c1 < o1 and h1 >= resist - zone and c1 < resist:
-        sl = max(resist, h1) + 0.5 * a
+        sl = max(resist, h1) + 1.2 * a
         risk = sl - c1
         tp = c1 - RR * risk
-        if risk <= 3 * a and tp >= support:
+        if risk <= 4 * a and tp >= support:
             return {"side": "SELL", "entry": c1, "sl": sl, "tp": tp}
     return None
-
 
 def plan_message(rows, htf_up):
     """خطة الدعم والمقاومة (كتبقى كتصيفط ولو ما كاينش إشارة)."""
@@ -107,13 +101,12 @@ def plan_message(rows, htf_up):
     if up:
         return (f"Or: {c1:.2f}\nTendance: haussière ({conf})\n\n"
                 f"Zone d'achat: {support:.2f} - {support + zone:.2f}\n"
-                f"Stop Loss: {support - 0.5 * a:.2f}\n"
+                f"Stop Loss: {support - 1.2 * a:.2f}\n"
                 f"Résistance: {resist:.2f}")
     return (f"Or: {c1:.2f}\nTendance: baissière ({conf})\n\n"
             f"Zone de vente: {resist - zone:.2f} - {resist:.2f}\n"
-            f"Stop Loss: {resist + 0.5 * a:.2f}\n"
+            f"Stop Loss: {resist + 1.2 * a:.2f}\n"
             f"Support: {support:.2f}")
-
 
 def signal_message(s):
     name = "ACHAT OR" if s["side"] == "BUY" else "VENTE OR"
@@ -121,7 +114,6 @@ def signal_message(s):
             f"Entrée: {s['entry']:.2f}\nStop Loss: {s['sl']:.2f}\n"
             f"Take Profit: {s['tp']:.2f}\n"
             f"Lot: selon votre capital et votre gestion du risque\n{DISCLAIMER}")
-
 
 # ---------- الإرسال ----------
 def send(msg):
@@ -133,7 +125,6 @@ def send(msg):
     r = requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
                       data={"chat_id": chat, "text": msg}, timeout=20)
     print(r.text)
-
 
 def main():
     rows = fetch("15m", "5d")
@@ -162,7 +153,6 @@ def main():
         send(plan_message(closed, htf_up))
 
     print("price", closed[-1][4], "htf_up", htf_up)
-
 
 if __name__ == "__main__":
     main()
